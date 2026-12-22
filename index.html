@@ -45,7 +45,7 @@
   :focus-visible{outline:3px solid var(--on);outline-offset:3px}
   .bib :focus-visible{outline-color:var(--ink)}
 
-  /* The whole tool fits one screen; the explanation sits below it. */
+  /* The whole tool fits one screen; the safety note and credits sit below it. */
   .screen{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;
     height:100vh;height:100svh;min-height:680px;
     padding:max(14px,env(safe-area-inset-top)) clamp(14px,4.4vw,64px) 22px;gap:14px}
@@ -53,8 +53,8 @@
   header{display:flex;align-items:center;justify-content:space-between;gap:20px}
   .name{font-weight:900;font-size:32px;line-height:1;white-space:nowrap}
   nav{display:flex;gap:26px;font-weight:600}
-  nav a,nav button{display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;background:none;color:inherit;text-decoration:none;cursor:pointer}
-  nav a:hover,nav button:hover{text-decoration:underline;text-underline-offset:4px}
+  nav button{display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;background:none;color:inherit;text-decoration:none;cursor:pointer}
+  nav button:hover{text-decoration:underline;text-underline-offset:4px}
   h1{margin:0;white-space:nowrap;font-weight:900;font-size:min(7.6vw,16vh,122px);line-height:.88;letter-spacing:-.01em}
 
   .bib{flex:1;min-height:0;width:100%;max-width:1200px;margin:6px auto 0;display:flex;flex-direction:column;
@@ -106,13 +106,11 @@
   .big.go{background:var(--btn);color:var(--btn-t);border-color:var(--btn)}
   button:disabled{opacity:.5;cursor:default}
 
-  .how{background:var(--foot);color:var(--foot-t);padding:clamp(34px,4vw,54px) clamp(20px,4.4vw,64px) calc(clamp(30px,3.4vw,46px) + env(safe-area-inset-bottom))}
-  .how div{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:26px 48px}
-  .how h2{margin:0 0 6px;font-weight:800;font-size:36px;line-height:1;color:var(--foot-h)}
+  .how{background:var(--foot);color:var(--foot-t);padding:24px clamp(14px,4.4vw,64px) calc(24px + env(safe-area-inset-bottom))}
   .how p{margin:0;font-size:18px;line-height:1.45;font-weight:400;max-width:44ch}
-  .how .note{margin-top:30px;max-width:none;font-weight:600;color:var(--foot-h)}
+  .how .note{max-width:none;font-weight:600;color:var(--foot-h)}
 
-  .how .credit{margin-top:10px;max-width:none;font-size:16px}
+  .how .credit{margin-top:6px;max-width:none;font-size:16px}
 
   @media (max-width:1080px) and (min-width:701px){
     .controls{grid-template-columns:auto 1fr 1fr}
@@ -134,8 +132,8 @@
   @media (max-height:480px) and (orientation:landscape){
     .screen{min-height:0;gap:6px;padding-top:6px;padding-bottom:8px}
     h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-    .name{font-size:24px} nav a,nav button{min-height:32px}
-    .bib{flex-direction:row;margin:0 auto} .band{position:absolute;z-index:3;top:6px;left:50%;transform:translateX(-50%);width:230px;height:34px;border-radius:8px} nav a{display:none!important} .maplibregl-ctrl-top-right{display:none}
+    .name{font-size:24px} nav button{min-height:32px}
+    .bib{flex-direction:row;margin:0 auto} .band{position:absolute;z-index:3;top:6px;left:50%;transform:translateX(-50%);width:230px;height:34px;border-radius:8px} .maplibregl-ctrl-top-right{display:none}
     .band button span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden} .band i{display:none}
     .info{flex-direction:column;align-items:stretch;justify-content:center;width:210px;border-top:0;border-left:3px solid var(--ink);padding:8px 14px;gap:8px}
     .field{flex:none;padding:0} .dist{min-width:0} #word,#km{font-size:44px} #km small{display:inline} #unit{display:none} #time{white-space:normal;font-size:15px}
@@ -150,7 +148,7 @@
   <svg class="lanes" viewBox="0 0 1440 800" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><path d="M-40 390H1060A300 300 0 0 1 1060 990H-40"/><path d="M-40 315H1060A375 375 0 0 1 1060 1065H-40"/><path d="M-40 240H1060A450 450 0 0 1 1060 1140H-40"/></svg>
   <header>
     <div class="name">ΓΡΑΦΩ ΧΙΛΙΟΜΕΤΡΑ</div>
-    <nav><a href="#how" data-t="how"></a><button type="button" id="lang"></button></nav>
+    <nav><button type="button" id="lang"></button></nav>
   </header>
   <h1 id="head"></h1>
 
@@ -179,15 +177,10 @@
   </section>
 </main>
 
-<section class="how" id="how">
-  <div>
-    <article><h2 data-t="h1"></h2><p data-t="p1"></p></article>
-    <article><h2 data-t="h2"></h2><p data-t="p2"></p></article>
-    <article><h2 data-t="h3"></h2><p data-t="p3"></p></article>
-  </div>
+<footer class="how">
   <p class="note" data-t="note"></p>
   <p class="credit"><span data-t="credit"></span> <a href="https://openfreemap.org">OpenFreeMap</a>, <a href="https://www.openmaptiles.org/">© OpenMapTiles</a>, <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a></p>
-</section>
+</footer>
 
 <script>
 /*CORE-START*/
@@ -452,13 +445,10 @@ function linesToElements(lines, TOL = 2) {
 // ---------- words on the page ----------
 const TEXT = {
   el: {
-    title: "Γράφω Χιλιόμετρα", head: ["ΓΡΑΨΕ ΧΙΛΙΟΜΕΤΡΑ.", "ΚΥΡΙΟΛΕΚΤΙΚΑ."], how: "Πώς δουλεύει", lang: "English",
+    title: "Γράφω Χιλιόμετρα", head: ["ΓΡΑΨΕ ΧΙΛΙΟΜΕΤΡΑ.", "ΚΥΡΙΟΛΕΚΤΙΚΑ."], lang: "English",
     word: "Η λέξη σου", place: "Πόλη ή γειτονιά", go: "Αλλαγή περιοχής", here: "Φέρε τη λέξη εδώ", handle: "Σύρε για να μετακινήσεις τη λέξη",
     run: "Τρέξιμο", bike: "Ποδήλατο", size: "Ύψος", rot: "Κλίση", tune: "Βρες καλύτερο σημείο", gpx: "Κατέβασε το GPX",
     athens: "Αθήνα, κέντρο", km: "χλμ.", m: "μ.", unit: "χιλιόμετρα",
-    h1: "Διάλεξε λέξη", p1: "Το όνομά σου, ένα σύνθημα, μια πρόταση γάμου. Ελληνικά, λατινικά, αριθμοί, και <3 για καρδιά.",
-    h2: "Διάλεξε σημείο", p2: "Σύρε το στρογγυλό κουμπί πάνω στον χάρτη. Μεγαλύτερα γράμματα, περισσότερα χιλιόμετρα.",
-    h3: "Πάρε το στο ρολόι", p3: "Το GPX ανοίγει σε Strava, Garmin και Komoot. Ξεκινάς από την κουκκίδα.",
     note: "Έλεγξε τη διαδρομή πριν βγεις. Στο ποδήλατο δεν υπολογίζονται οι μονόδρομοι.",
     credit: "Χάρτης:", load: "Φορτώνω τους δρόμους…", trace: "Γράφω τη λέξη…", tuning: p => "Δοκιμάζω κοντινά σημεία, " + p + "%",
     rough: "Στραβά γράμματα εδώ. Δοκίμασε άλλο σημείο ή ύψος.",
@@ -470,13 +460,10 @@ const TEXT = {
     time: (h, m) => "περίπου " + [h ? h + (h === 1 ? " ώρα" : " ώρες") : "", m || !h ? m + (m === 1 ? " λεπτό" : " λεπτά") : ""].filter(Boolean).join(" και ")
   },
   en: {
-    title: "Γράφω Χιλιόμετρα: write with your kilometres", head: ["WRITE KILOMETRES.", "LITERALLY."], how: "How it works", lang: "Ελληνικά",
+    title: "Γράφω Χιλιόμετρα: write with your kilometres", head: ["WRITE KILOMETRES.", "LITERALLY."], lang: "Ελληνικά",
     word: "Your word", place: "City or area", go: "Change area", here: "Bring the word here", handle: "Drag to move the word",
     run: "Run", bike: "Bike", size: "Height", rot: "Tilt", tune: "Find a better spot", gpx: "Download the GPX",
     athens: "Athens, centre", km: "km", m: "m", unit: "kilometres",
-    h1: "Pick a word", p1: "Your name, a slogan, a marriage proposal. Greek, Latin, numbers, and <3 for a heart.",
-    h2: "Pick a spot", p2: "Drag the round button across the map. Bigger letters mean more kilometres.",
-    h3: "Take it with you", p3: "The GPX opens in Strava, Garmin and Komoot. You start at the dot.",
     note: "Check the route before you go. Bike routes don't take one-way streets into account.",
     credit: "Map:", load: "Loading the streets…", trace: "Writing the word…", tuning: p => "Trying nearby spots, " + p + "%",
     rough: "Crooked letters here. Try another spot or height.",
