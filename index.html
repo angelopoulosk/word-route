@@ -589,7 +589,8 @@ function drawRoute(write) {
 }
 function fitWord() {
   const { strokes } = currentStrokes(); if (!mapReady || !strokes.length) return;
-  const u = under(), b = boxOf([...strokes, [[u.lat, u.lng]]], H() * 0.06), short = map.getContainer().clientHeight < 300;
+  const u = under(), g = state.graph, drawn = state.result ? state.result.parts.map(p => p.nodes.map(k => [g.lat[k], g.lon[k]])) : [];
+  const b = boxOf([...strokes, ...drawn, [[u.lat, u.lng]]], H() * 0.06), short = map.getContainer().clientHeight < 300;
   map.fitBounds([[b.w, b.s], [b.e, b.n]], { padding: { top: short ? 12 : 26, bottom: short ? 24 : 40, left: 22, right: 22 }, duration: still.matches ? 0 : 600 });
 }
 // The drag handle sits just under the word, so it never covers a letter.
@@ -658,7 +659,7 @@ function routeNow(write) {
   if (!state.graph || state.graphMode !== state.mode || !covers(state.graphBox, boxOf(strokes, margin()))) return false;
   const r = routeWord(state.graph, strokes, H());
   if (!r) { clearRoute(); say("noway"); return true; }
-  state.result = r; drawRoute(write);
+  state.result = r; if (write) fitWord(); drawRoute(write);
   if (r.score > H() * 0.12) say("rough"); else say(null);
   return true;
 }
@@ -718,12 +719,25 @@ function download() {
 }
 
 // ---------- where the word is ----------
-const placeName = p => [...new Set([p.name && p.osm_key === "place" ? p.name : p.district || p.locality, p.city || p.county || p.name].filter(Boolean))].slice(0, 2).join(", ") || p.name;
+const PHOTON = "https://photon.komoot.io/", official = /^(Δημοτική|Δήμος|Municipal)|Κοινότητα|Community/;
+function placeName(p) { // "Εξάρχεια, Αθήνα": the area first, then the city, skipping administrative names
+  const parts = [p.osm_key === "place" ? p.name : null, p.locality, p.district, p.city, p.county].filter(v => v && !official.test(v));
+  return [...new Set(parts)].slice(0, 2).join(", ") || p.name;
+}
+const nameLang = () => "&lang=" + (lang === "el" ? "default" : "en");
+async function search(q) {
+  const near = "api/?limit=1&zoom=9&location_bias_scale=0.5&lat=" + state.center.lat.toFixed(3) + "&lon=" + state.center.lng.toFixed(3) + nameLang() + "&q=" + encodeURIComponent(q);
+  for (const only of ["&layer=city&layer=district&layer=locality", ""]) { // cities and areas first, then streets and addresses
+    const res = await fetch(PHOTON + near + only); if (!res.ok) throw new Error("HTTP " + res.status);
+    const j = await res.json(); if (j.features && j.features.length) return j.features[0];
+  }
+  return null;
+}
 function moved(c) { state.center = { lat: c.lat, lng: c.lng }; }
 async function nameSpot() {
   const c = state.center, k = c.lat.toFixed(3) + "," + c.lng.toFixed(3); state.asked = k;
   try {
-    const j = await (await fetch("https://photon.komoot.io/reverse?lat=" + c.lat + "&lon=" + c.lng)).json();
+    const j = await (await fetch(PHOTON + "reverse?lat=" + c.lat.toFixed(5) + "&lon=" + c.lng.toFixed(5) + nameLang())).json();
     if (state.asked === k && j.features && j.features.length) { state.place = placeName(j.features[0].properties); band(); }
   } catch (e) {}
 }
@@ -759,10 +773,10 @@ $("here").addEventListener("click", () => { moved(map.getCenter()); seat(); $("h
 $("find").addEventListener("submit", async e => {
   e.preventDefault(); const q = $("place").value.trim(); if (!q) return;
   try {
-    const j = await (await fetch("https://photon.komoot.io/api/?limit=1&lat=" + state.center.lat.toFixed(3) + "&lon=" + state.center.lng.toFixed(3) + "&q=" + encodeURIComponent(q))).json();
-    if (!j.features || !j.features.length) return say("notfound", q);
-    const [lng, lat] = j.features[0].geometry.coordinates;
-    moved({ lat, lng }); state.asked = null; state.place = placeName(j.features[0].properties) || q;
+    const hit = await search(q);
+    if (!hit) return say("notfound", q);
+    const [lng, lat] = hit.geometry.coordinates;
+    moved({ lat, lng }); state.asked = null; state.place = placeName(hit.properties) || q;
     $("place").value = ""; $("place").blur(); band(); clearRoute(); seat(); fitWord(); soon(0, true);
   } catch (err) { say("nosearch"); }
 });
