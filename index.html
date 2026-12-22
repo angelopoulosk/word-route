@@ -466,7 +466,7 @@ const TEXT = {
     empty: "Γράψε μια λέξη για να ξεκινήσεις.", skip: c => "Δεν ξέρω να γράφω: " + c,
     noway: "Οι δρόμοι εδώ δεν ενώνονται. Μετακίνησε τη λέξη.", nostreets: "Δεν βρήκα δρόμους εδώ. Μετακίνησε τη λέξη σε μια πόλη.",
     big: "Πολύ μεγάλη περιοχή. Μίκρυνε τα γράμματα ή τη λέξη.", fail: "Οι δρόμοι δεν φορτώθηκαν. Δοκίμασε ξανά σε λίγο.",
-    notfound: q => "Δεν βρήκα «" + q + "».", nosearch: "Η αναζήτηση δεν απαντά. Δοκίμασε ξανά σε λίγο.", nomap: "Ο χάρτης δεν ανοίγει σε αυτόν τον browser.",
+    notfound: q => "Δεν βρήκα «" + q + "».", finding: "Ψάχνω…", nosearch: "Η αναζήτηση δεν απαντά. Δοκίμασε ξανά σε λίγο.", nomap: "Ο χάρτης δεν ανοίγει σε αυτόν τον browser.",
     time: (h, m) => "περίπου " + [h ? h + (h === 1 ? " ώρα" : " ώρες") : "", m || !h ? m + (m === 1 ? " λεπτό" : " λεπτά") : ""].filter(Boolean).join(" και ")
   },
   en: {
@@ -484,7 +484,7 @@ const TEXT = {
     empty: "Type a word to begin.", skip: c => "I can't write: " + c,
     noway: "The streets here don't connect. Move the word.", nostreets: "No streets here. Move the word to a city.",
     big: "That area is too big. Use smaller letters or a shorter word.", fail: "The streets didn't load. Try again in a moment.",
-    notfound: q => "Couldn't find “" + q + "”.", nosearch: "Search isn't answering. Try again in a moment.", nomap: "The map can't open in this browser.",
+    notfound: q => "Couldn't find “" + q + "”.", finding: "Searching…", nosearch: "Search isn't answering. Try again in a moment.", nomap: "The map can't open in this browser.",
     time: (h, m) => "about " + [h ? h + " h" : "", m || !h ? m + " min" : ""].filter(Boolean).join(" ")
   }
 };
@@ -724,21 +724,39 @@ function placeName(p) { // "Εξάρχεια, Αθήνα": the area first, then 
   const parts = [p.osm_key === "place" ? p.name : null, p.locality, p.district, p.city, p.county].filter(v => v && !official.test(v));
   return [...new Set(parts)].slice(0, 2).join(", ") || p.name;
 }
-const nameLang = () => "&lang=" + (lang === "el" ? "default" : "en");
+async function ask(url) {
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 5000);
+  try { const res = await fetch(url, { signal: stop.signal }); if (!res.ok) throw new Error("HTTP " + res.status); return await res.json(); }
+  finally { clearTimeout(timer); }
+}
+// Photon answers first; if it is down or busy, OpenStreetMap's Nominatim takes over.
+const NOMINATIM = "https://nominatim.openstreetmap.org/";
+const osmName = d => { const a = d.address || {}; return placeName({ osm_key: "place", name: a.neighbourhood || a.quarter || a.suburb || a.city_district, city: a.city || a.town || a.village }) || d.name || (d.display_name || "").split(",")[0]; };
 async function search(q) {
-  const near = "api/?limit=1&zoom=9&location_bias_scale=0.5&lat=" + state.center.lat.toFixed(3) + "&lon=" + state.center.lng.toFixed(3) + nameLang() + "&q=" + encodeURIComponent(q);
-  for (const only of ["&layer=city&layer=district&layer=locality", ""]) { // cities and areas first, then streets and addresses
-    const res = await fetch(PHOTON + near + only); if (!res.ok) throw new Error("HTTP " + res.status);
-    const j = await res.json(); if (j.features && j.features.length) return j.features[0];
+  const el = lang === "el", c = state.center, term = encodeURIComponent(q);
+  try {
+    const near = "api/?limit=1&zoom=9&location_bias_scale=0.5&lat=" + c.lat.toFixed(3) + "&lon=" + c.lng.toFixed(3) + "&lang=" + (el ? "default" : "en") + "&q=" + term;
+    for (const only of ["&layer=city&layer=district&layer=locality", ""]) { // cities and areas first, then streets and addresses
+      const j = await ask(PHOTON + near + only), f = j.features && j.features[0];
+      if (f) return { lng: f.geometry.coordinates[0], lat: f.geometry.coordinates[1], name: placeName(f.properties) };
+    }
+    return null;
+  } catch (e) {
+    const j = await ask(NOMINATIM + "search?format=jsonv2&addressdetails=1&limit=1&accept-language=" + (el ? "el" : "en") + "&q=" + term);
+    return j[0] ? { lng: +j[0].lon, lat: +j[0].lat, name: osmName(j[0]) } : null;
   }
-  return null;
+}
+async function nameAt(c) {
+  const at = "lat=" + c.lat.toFixed(5) + "&lon=" + c.lng.toFixed(5), el = lang === "el";
+  try { const j = await ask(PHOTON + "reverse?" + at + "&lang=" + (el ? "default" : "en")); return j.features && j.features[0] ? placeName(j.features[0].properties) : null; }
+  catch (e) { return osmName(await ask(NOMINATIM + "reverse?format=jsonv2&zoom=14&accept-language=" + (el ? "el" : "en") + "&" + at)); }
 }
 function moved(c) { state.center = { lat: c.lat, lng: c.lng }; }
 async function nameSpot() {
   const c = state.center, k = c.lat.toFixed(3) + "," + c.lng.toFixed(3); state.asked = k;
   try {
-    const j = await (await fetch(PHOTON + "reverse?lat=" + c.lat.toFixed(5) + "&lon=" + c.lng.toFixed(5) + nameLang())).json();
-    if (state.asked === k && j.features && j.features.length) { state.place = placeName(j.features[0].properties); band(); }
+    const name = await nameAt(c);
+    if (name && state.asked === k) { state.place = name; band(); }
   } catch (e) {}
 }
 function band() { $("place").placeholder = state.place || t("athens"); }
@@ -773,10 +791,11 @@ $("here").addEventListener("click", () => { moved(map.getCenter()); seat(); $("h
 $("find").addEventListener("submit", async e => {
   e.preventDefault(); const q = $("place").value.trim(); if (!q) return;
   try {
+    say("finding", null, true);
     const hit = await search(q);
     if (!hit) return say("notfound", q);
-    const [lng, lat] = hit.geometry.coordinates;
-    moved({ lat, lng }); state.asked = null; state.place = placeName(hit.properties) || q;
+    say(null);
+    moved(hit); state.asked = null; state.place = hit.name || q;
     $("place").value = ""; $("place").blur(); band(); clearRoute(); seat(); fitWord(); soon(0, true);
   } catch (err) { say("nosearch"); }
 });

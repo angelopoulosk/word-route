@@ -11,4 +11,4 @@ Type a word, get it as a running or cycling route on real city streets.
 - The route downloads as GPX for Strava, Garmin and Komoot.
 - Bike routes don't take one-way streets into account. Check the route before you go.
 
-Map and streets: [OpenFreeMap](https://openfreemap.org), © [OpenMapTiles](https://www.openmaptiles.org/), © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors. Place search: [Photon](https://photon.komoot.io). Map drawing: [MapLibre GL JS](https://maplibre.org).
+Map and streets: [OpenFreeMap](https://openfreemap.org), © [OpenMapTiles](https://www.openmaptiles.org/), © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors. Place search: [Photon](https://photon.komoot.io), with [Nominatim](https://nominatim.org) as backup. Map drawing: [MapLibre GL JS](https://maplibre.org).
